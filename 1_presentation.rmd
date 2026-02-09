@@ -1,7 +1,7 @@
 ---
-title: "1_tables"
-author: "chris"
-date: "2025-02-01"
+title: "Rainydawg Radio End of 2025 Top Music List"
+author: "Chris"
+date: "2026-02-01"
 output:
   pdf_document: default
   html_document: default
@@ -9,6 +9,18 @@ output:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+# Limit print.data.frame output to first 24 rows
+options(max.print = 24 * 10)  # 24 rows * ~10 columns max
+
+# Override print.data.frame to limit output to 24 rows in knitted documents
+print.data.frame <- function(x, ..., max.rows = 24) {
+  if (nrow(x) > max.rows) {
+    base::print.data.frame(head(x, max.rows), ...)
+    cat(paste0("\n[ ... ", nrow(x) - max.rows, " more rows ... ]\n"))
+  } else {
+    base::print.data.frame(x, ...)
+  }
+}
 ```
 
 
@@ -20,32 +32,40 @@ provided by: Rainydawg DJs, Blawg Team, and Volunteers
 #install.packages("openxlsx")
 library(openxlsx)
 #install.packages("wordcloud")
-library(wordcloud)
+#library(wordcloud)
 library(dplyr)
 
 # Load required data from output files
 weightedReleasesList <- read.xlsx("output/weightedReleasesList.xlsx")
 countedReleasesList <- read.xlsx("output/countedReleasesList.xlsx")
 df <- read.xlsx("output/weightedReleasesList.xlsx")
+ArtistsList <- read.xlsx("output/countedArtistsList.xlsx")
+djNames <- read.xlsx("output/djNames.xlsx")
 
+# Save DJ names to output for use in presentation
 print.data.frame(djNames)
+
+
 ```
 
 
 ## Top Releases by RainyDawg #1 Votes
 
-Everybody's favorite contribution from 2024, alphabetical by Title:
+Everybody's favorite contribution from 2025, alphabetical by Title:
 
 ```{r}
+# Write the dataframe to an Excel file
 print.data.frame(countedReleasesList %>%
                    select(Artist, Title, borda_score, TitletoLowercase) %>%
-                   filter(borda_score == 20) %>%
-                   arrange(TitletoLowercase))
-# Write the dataframe to an Excel file
+                   filter(borda_score == 12) %>%
+                   arrange(TitletoLowercase) %>%
+                   select(-TitletoLowercase)
+                   )
 write.xlsx(countedReleasesList %>%
              select(Artist, Title, borda_score, TitletoLowercase) %>%
-             filter(borda_score == 20) %>%
+             filter(borda_score == 12) %>%
              arrange(TitletoLowercase), "output/TopReleasesByNum1Votes.xlsx")
+
 ```
 
 ## Top Releases
@@ -53,13 +73,15 @@ write.xlsx(countedReleasesList %>%
 Weighted by Borda Count:
 The borda_sum column shows the aggregated score. For each ranking, I calculated the Borda score
 as: (max_rank + 1) - rank. With 20 ranking positions, a #1 vote = 20 points, #2 = 19 points,
-..., #20 = 1 point. This provides a more linear weighting than the fractional method.
+..., #20 = 1 point. This provides a more linear weighting than the fractional method. The
+full list issaved in the output folder as an Excel, if you want to see the rest.
 ```{r pressure, echo=FALSE}
 library(dplyr)
 print.data.frame(df %>%
                    select(Artist, Title, borda_sum, TitletoLowercase) %>%
                    distinct(TitletoLowercase, .keep_all = TRUE) %>%
-                   arrange(desc(borda_sum)))
+                   arrange(desc(borda_sum)) %>%
+                   select(-TitletoLowercase))
 write.xlsx(df %>%
              select(Artist, Title, borda_sum, TitletoLowercase) %>%
                    distinct(TitletoLowercase, .keep_all = TRUE) %>%
@@ -77,7 +99,8 @@ decay factor of 0.85 will decrease the importance rapidly at first, but then mor
 print.data.frame(df %>%
                    select(Artist, Title, exponential_decay_sum, TitletoLowercase) %>%
                    distinct(TitletoLowercase, .keep_all = TRUE) %>%
-                   arrange(desc(exponential_decay_sum)))
+                   arrange(desc(exponential_decay_sum)) %>%
+                   select(-TitletoLowercase,-exponential_decay_sum))
 write.xlsx(df %>%
              select(Artist, Title, exponential_decay_sum, TitletoLowercase) %>%
                    distinct(TitletoLowercase, .keep_all = TRUE) %>%
@@ -93,7 +116,8 @@ Just by mentions
 print.data.frame(countedReleasesList %>% 
                    select(Artist, Title, CountOfMentions, TitletoLowercase) %>% 
                    distinct(TitletoLowercase, .keep_all = TRUE) %>% 
-                   arrange(desc(CountOfMentions), TitletoLowercase))
+                   arrange(desc(CountOfMentions), TitletoLowercase) %>%
+                   select(-TitletoLowercase))
 write.xlsx(countedReleasesList %>%
              select(Artist, Title, CountOfMentions, TitletoLowercase) %>% 
              distinct(TitletoLowercase, .keep_all = TRUE) %>% 
@@ -109,7 +133,8 @@ These are the 103 unique releases as entered by RainyDawg
 print.data.frame(weightedReleasesList %>% 
                    distinct(TitletoLowercase, .keep_all = TRUE) %>%
                    select(Artist, Title, TitletoLowercase) %>% 
-                   arrange(TitletoLowercase))
+                   arrange(TitletoLowercase) %>%
+                   select(-TitletoLowercase))
 write.xlsx(weightedReleasesList %>%
              distinct(TitletoLowercase, .keep_all = TRUE) %>%
              select(Artist, Title, TitletoLowercase) %>% 
@@ -129,6 +154,7 @@ print.data.frame(ArtistsList %>%
                    select(Artist, Count, ArtisttoLowercase) %>%
                    distinct(ArtisttoLowercase, .keep_all = TRUE) %>%
                    arrange(desc(Count), ArtisttoLowercase) %>%
+                   select(-ArtisttoLowercase) %>%
                    head(12))
 
 write.xlsx(ArtistsList %>%

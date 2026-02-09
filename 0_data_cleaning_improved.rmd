@@ -71,6 +71,9 @@ colnames(data) <- new_column_names
 
 # Get the DJ names list
 djNames <- data %>% select(Name)
+
+# Save DJ names to output for use in presentation
+write_xlsx(djNames, "output/djNames.xlsx")
 ```
 
 ## Make it Clean
